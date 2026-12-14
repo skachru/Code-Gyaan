@@ -7,12 +7,22 @@ Run it from the project folder:
 The agent edits workspace/ only (a copy of sample_project/). Nothing is written there until you
 approve. The agent and its checkpoints are cached with st.cache_resource, because Streamlit
 re-runs this whole script on every click and the paused run must survive that.
+
+Deployed mode switches on when APP_PASSWORD is set (in .streamlit/secrets.toml or the hosting
+service's secrets). Then visitors must enter the password, and each visitor gets a private,
+temporary copy of sample_project/ instead of the shared workspace/. An OPENROUTER_API_KEY kept in
+secrets is used only behind the password; without one, each visitor enters their own key.
 """
 
 from __future__ import annotations
 
+import hmac
 import os
+import shutil
+import tempfile
+import time
 import uuid
+from pathlib import Path
 
 import streamlit as st
 from langgraph.checkpoint.memory import InMemorySaver
@@ -28,24 +38,94 @@ from orion_agent.schemas import CodeResult, Plan, ReviewResult
 from orion_agent.skills import load_skills, make_read_skill_tool, skills_catalog
 from orion_agent.tools import make_tools
 from orion_agent.workspace import Workspace
-from paths import ROOT, get_workspace, reset_workspace
+from paths import ROOT, SAMPLE_PROJECT, get_workspace
 
 MODELS = {
     "Claude Sonnet 4.5 (stronger, recommended)": llm_mod.STRONG,
     "GPT-4.1 Mini (faster, cheaper)": llm_mod.FAST,
 }
 FINAL_MESSAGES = {
-    "done": ("success", "Changes applied to workspace/ and verified."),
+    "done": ("success", "Changes applied to the workspace and verified."),
     "verify_failed": ("warning", "Changes applied, but the final test run failed. See the test output."),
-    "apply_failed": ("error", "Could not write the changes to workspace/."),
-    "path_rejected": ("error", "The plan tried to write outside workspace/, so the run was stopped."),
+    "apply_failed": ("error", "Could not write the changes to the workspace."),
+    "path_rejected": ("error", "The plan tried to write outside the workspace, so the run was stopped."),
 }
+VISITOR_PREFIX = "orion-visitor-"
+VISITOR_MAX_AGE_SECONDS = 24 * 60 * 60
 
 
-@st.cache_resource(show_spinner=False)
-def build_agent(model: str, api_key: str, research: bool) -> CompiledStateGraph:
-    """Build the orchestrator once per settings combination, with an in-memory checkpointer."""
-    ws = get_workspace()
+def secret(name: str) -> str:
+    """Return a value from Streamlit secrets, or "" when there is no secrets file or no such key."""
+    try:
+        return str(st.secrets.get(name, "") or "").strip()
+    except Exception:  # noqa: BLE001 - no secrets file is normal when running locally
+        return ""
+
+
+APP_PASSWORD = secret("APP_PASSWORD") or os.getenv("APP_PASSWORD", "").strip()
+DEPLOYED = bool(APP_PASSWORD)
+
+
+def password_gate() -> None:
+    """In deployed mode, show only a password form until the visitor enters the right password."""
+    if not DEPLOYED or st.session_state.get("authenticated"):
+        return
+    st.title("🛰️ Orion Coding Agent")
+    with st.form("login"):
+        entered = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Enter", type="primary")
+    if submitted:
+        if hmac.compare_digest(entered.encode(), APP_PASSWORD.encode()):
+            st.session_state.authenticated = True
+            st.rerun()
+        time.sleep(1)  # slow down password guessing
+        st.error("Wrong password.")
+    st.stop()
+
+
+def remove_old_visitor_workspaces() -> None:
+    """Delete visitor workspaces older than a day, so the server's disk does not fill up."""
+    cutoff = time.time() - VISITOR_MAX_AGE_SECONDS
+    for folder in Path(tempfile.gettempdir()).glob(f"{VISITOR_PREFIX}*"):
+        if folder.is_dir() and folder.stat().st_mtime < cutoff:
+            shutil.rmtree(folder, ignore_errors=True)
+
+
+def session_workspace() -> Workspace:
+    """Return workspace/ locally, or this visitor's own temporary copy of sample_project/ when deployed."""
+    if not DEPLOYED:
+        return get_workspace()
+    if "ws_root" not in st.session_state:
+        remove_old_visitor_workspaces()
+        st.session_state.ws_root = tempfile.mkdtemp(prefix=VISITOR_PREFIX)
+    ws = Workspace(st.session_state.ws_root)
+    if not any(ws.root.iterdir()):
+        ws.reset(SAMPLE_PROJECT)
+    return ws
+
+
+def api_key_input() -> str:
+    """Pick the OpenRouter key: a visitor's own, else the app's (secrets only behind a password, or .env)."""
+    from_secrets = secret("OPENROUTER_API_KEY")
+    from_env = os.getenv("OPENROUTER_API_KEY", "").strip()
+    if from_secrets and not DEPLOYED:
+        st.error("This app has an API key in its secrets but no APP_PASSWORD, so the key is not used. "
+                 "Add APP_PASSWORD to the secrets.")
+        # Streamlit also copies secrets into environment variables, so drop that copy too.
+        from_secrets = ""
+        from_env = "" if from_env == secret("OPENROUTER_API_KEY") else from_env
+    app_key = from_secrets or ("" if DEPLOYED else from_env)
+    if app_key:
+        st.success("Using the app's OpenRouter key", icon="🔑")
+        own = st.text_input("Or use your own key (optional)", type="password")
+        return own.strip() or app_key
+    return st.text_input("OpenRouter API key", type="password", help="Get one at openrouter.ai").strip()
+
+
+@st.cache_resource(show_spinner=False, max_entries=32)
+def build_agent(model: str, api_key: str, research: bool, ws_root: str) -> CompiledStateGraph:
+    """Build the orchestrator once per settings and workspace, with an in-memory checkpointer."""
+    ws = Workspace(ws_root)
     llm = llm_mod.get_llm(model, api_key=api_key)
     sandbox = LocalSandbox()
     researcher = None
@@ -121,11 +201,7 @@ def sidebar(ws: Workspace) -> tuple[str, str, bool]:
     locked = st.session_state.phase == "review"
     with st.sidebar:
         st.header("Settings")
-        api_key = os.getenv("OPENROUTER_API_KEY", "")
-        if api_key:
-            st.success("OpenRouter key loaded from .env", icon="🔑")
-        else:
-            api_key = st.text_input("OpenRouter API key", type="password", help="Or put it in .env")
+        api_key = api_key_input()
         model = MODELS[st.selectbox("Model", list(MODELS), disabled=locked)]
         research = st.checkbox("Research the codebase before planning", value=True, disabled=locked)
         if locked:
@@ -137,7 +213,7 @@ def sidebar(ws: Workspace) -> tuple[str, str, bool]:
         if chosen:
             st.code(ws.read(chosen), language="python" if chosen.endswith(".py") else None)
         if st.button("Reset workspace", disabled=locked, help="Throw away the agent's changes"):
-            reset_workspace()
+            ws.reset(SAMPLE_PROJECT)
             st.session_state.update(phase="idle", final=None)
             st.rerun()
     return model, api_key, research
@@ -145,7 +221,8 @@ def sidebar(ws: Workspace) -> tuple[str, str, bool]:
 
 def request_form(agent: CompiledStateGraph) -> None:
     """Ask for a feature request and start a new run."""
-    st.caption("Describe a change to the chatbot in workspace/. The agent plans, codes and tests it, "
+    where = "your private copy of the sample chatbot" if DEPLOYED else "the chatbot in workspace/"
+    st.caption(f"Describe a change to {where}. The agent plans, codes and tests it, "
                "then waits for your approval before writing anything.")
     with st.form("request"):
         request = st.text_area("Feature request", height=120,
@@ -204,16 +281,18 @@ def result_panel() -> None:
 def main() -> None:
     """Lay out the page and route to the panel for the current phase."""
     st.set_page_config(page_title="Orion Coding Agent", page_icon="🛰️", layout="wide")
+    password_gate()
     for key, default in {"phase": "idle", "thread_id": "", "error": "", "final": None}.items():
         st.session_state.setdefault(key, default)
     st.title("🛰️ Orion Coding Agent")
-    model, api_key, research = sidebar(get_workspace())
+    ws = session_workspace()
+    model, api_key, research = sidebar(ws)
     if not api_key:
-        st.warning("Add your OpenRouter API key in .env or in the sidebar to start.")
+        st.warning("Add an OpenRouter API key in the sidebar to start.")
         st.stop()
     if st.session_state.error:
         st.error(f"The agent stopped with an error: {st.session_state.error}")
-    agent = build_agent(model, api_key, research)
+    agent = build_agent(model, api_key, research, str(ws.root))
     if st.session_state.phase == "review":
         review_panel(agent)
     elif st.session_state.phase == "done":

@@ -20,6 +20,21 @@ Describe a change to the sample chatbot, review the plan and the line-by-line ch
 then approve, or reject with a reason. The agent only edits `workspace/`, a copy of
 `sample_project/`. Reset it from the sidebar or with `python paths.py`.
 
+## Deploy (Streamlit Community Cloud)
+
+Vercel cannot host this app: Streamlit needs an always-on server. Streamlit Community Cloud can.
+
+1. Sign in at share.streamlit.io with GitHub and choose **Create app**.
+2. Pick this repository, its branch, and `agent_ui.py` as the main file. Under advanced
+   settings, choose Python 3.13.
+3. In **Secrets**, paste the contents of `.streamlit/secrets.toml.example` with real values.
+   `APP_PASSWORD` is required: it turns on the password screen and gives every visitor a
+   private, temporary workspace. `OPENROUTER_API_KEY` is optional; leave it out and each
+   visitor uses their own key. If you add it, use a separate key with a credit limit.
+4. Deploy, then share the URL and the password only with people you trust.
+
+Visitor workspaces are temporary: they disappear when the app restarts or after a day.
+
 ## What is where
 
 | Path | What it is |

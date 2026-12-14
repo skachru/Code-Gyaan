@@ -16,3 +16,6 @@ Thumbs.db
 
 # Agent scratch copy of sample_project/ (rebuilt by: python paths.py)
 workspace/
+
+# Streamlit secrets (password, API key) - never commit
+.streamlit/secrets.toml
