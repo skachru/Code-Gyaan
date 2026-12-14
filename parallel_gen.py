@@ -1,3 +1,4 @@
+from paths import get_workspace
 import inspect
 
 from orion_agent.graphs import parallel, tool_agent
@@ -8,7 +9,7 @@ from orion_agent.workspace import Workspace
 import os
 from dotenv import load_dotenv
 
-ws = Workspace(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+ws = get_workspace()
 
 snapshot = Workspace(ws.snapshot())  # the parallel demo works on a copy of the workspace
 for name, kind in parallel.ParallelState.__annotations__.items():

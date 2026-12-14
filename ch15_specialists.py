@@ -1,3 +1,4 @@
+from paths import ROOT
 import inspect
 
 from orion_agent.graphs import orchestrator
@@ -18,7 +19,6 @@ state = {
     "human_feedback": "",
 }
 
-ROOT = "C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan"
 
 print("orchestrator.build_code_prompt(state, task, rules_root=ROOT)========")
 print(orchestrator.build_code_prompt(state, task, rules_root=ROOT))

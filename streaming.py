@@ -1,3 +1,4 @@
+from paths import ROOT, get_workspace
 from langchain_core.messages import HumanMessage
 from langchain_core.messages import SystemMessage
 from orion_agent.rules import load_rules
@@ -12,9 +13,9 @@ from dotenv import load_dotenv
 
 load_dotenv()
 print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
-SYSTEM_PROMPT = load_rules("C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan", "workspace/generated/")
+SYSTEM_PROMPT = load_rules(ROOT, "workspace/generated/")
 llm = get_llm(FAST)
-ws = Workspace(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+ws = get_workspace()
 tools = basic_tools(ws)
 agent = tool_agent.build_tool_agent(llm, tools, system_prompt=SYSTEM_PROMPT)
 async def stream_agent(user_message: str) -> None:

@@ -1,6 +1,7 @@
+from paths import get_workspace
 from orion_agent.tools import basic_tools
 
-tools = basic_tools("C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+tools = basic_tools(get_workspace())
 # The decorator turns the docstring and type hints into the schema the model sees.
 for t in tools:
     print(f"{t.name}: {t.description}")

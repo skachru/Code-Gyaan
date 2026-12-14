@@ -1,9 +1,10 @@
+from paths import get_workspace
 from orion_agent.lesson import print_messages
 from orion_agent.search import repo_map, search_codebase
 from orion_agent.llm import FAST, get_llm
 from orion_agent.workspace import Workspace
 
-ws = Workspace(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+ws = get_workspace()
 
 for match in ws.grep("stream"):
     print(f"{match.path}:{match.line}: {match.text}")

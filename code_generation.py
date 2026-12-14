@@ -1,3 +1,4 @@
+from paths import get_workspace
 import inspect
 from orion_agent.graphs import tool_agent
 from orion_agent.llm import FAST, get_llm
@@ -11,7 +12,7 @@ load_dotenv()
 print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
-ws = Workspace(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+ws = get_workspace()
 tools = basic_tools(ws)
 
 llm_with_tools = llm.bind_tools(tools)

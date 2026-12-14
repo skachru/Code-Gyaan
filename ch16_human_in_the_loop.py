@@ -1,3 +1,4 @@
+from paths import ROOT, get_workspace
 import inspect
 from orion_agent.workspace import Workspace
 from orion_agent.lesson import demo_orchestrator
@@ -16,8 +17,7 @@ llm = get_llm(FAST)
 source = inspect.getsource(orchestrator.build_orchestrator)
 start = source.index("def human_review_node")
 print(source[start : source.index("def route_after_human")])
-ROOT = "C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan"
-ws = Workspace(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+ws = get_workspace()
 
 agent = demo_orchestrator(ROOT, ws)
 nodes = set(agent.get_graph().nodes) - {"__start__", "__end__"}

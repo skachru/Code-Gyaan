@@ -13,3 +13,6 @@ venv/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# Agent scratch copy of sample_project/ (rebuilt by: python paths.py)
+workspace/

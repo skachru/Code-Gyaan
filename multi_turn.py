@@ -1,3 +1,4 @@
+from paths import get_workspace
 from langchain_core.messages import HumanMessage
 from langchain_core.messages import SystemMessage
 from orion_agent.graphs import tool_agent
@@ -17,7 +18,7 @@ messages = [
     HumanMessage(content="Create 'generated/logger.py' with a SimpleLogger class that writes timestamped messages to a log file."),
 ]
 llm = get_llm(FAST)
-ws = Workspace(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+ws = get_workspace()
 tools = basic_tools(ws)
 agent = tool_agent.build_tool_agent(llm, tools)
 result = agent.invoke({"messages": messages})

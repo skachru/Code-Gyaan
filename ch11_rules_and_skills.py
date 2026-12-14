@@ -1,3 +1,4 @@
+from paths import ROOT
 # .cursor/rules/python.mdc applies to every .py file. .cursor/rules/tests.mdc applies only to test files.
 from orion_agent.graphs.self_correcting import build_full_agent
 from orion_agent.lesson import print_messages
@@ -17,15 +18,11 @@ print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT foun
 
 llm = get_llm(FAST)
 
-#PROJECT_ROOT = Path(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
 
-ROOT = "C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan"
 
 app_rules = load_rules(ROOT, "workspace/app.py")
-#app_rules = load_rules(ROOT, "C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan\.cursor\rules")
 print("app rules ----\n"+app_rules)
 test_rules = load_rules(ROOT, "workspace/tests/test_sort.py")
-#test_rules = load_rules(ROOT, "C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan\.cursor\rules")
 print("test rules ----\n"+test_rules)
 print("rules for app.py mention tests.mdc:", "tests.mdc" in app_rules)
 print("rules for tests/test_sort.py mention tests.mdc:", "tests.mdc" in test_rules)

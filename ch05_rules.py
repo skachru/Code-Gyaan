@@ -1,3 +1,4 @@
+from paths import ROOT, get_workspace
 from orion_agent.rules import list_rules
 from orion_agent.rules import load_rules
 from orion_agent.graphs import tool_agent
@@ -12,13 +13,13 @@ load_dotenv()
 print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
-ws = Workspace(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+ws = get_workspace()
 tools = basic_tools(ws)
 
-for rule in list_rules("C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan"):
+for rule in list_rules(ROOT):
     print(f"{rule.source:40} always={rule.always_apply!s:5} globs={rule.globs}")
 
-SYSTEM_PROMPT = load_rules("C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan", "workspace/generated/data_processor.py")
+SYSTEM_PROMPT = load_rules(ROOT, "workspace/generated/data_processor.py")
 print("\n" + SYSTEM_PROMPT)
 
 agent = tool_agent.build_tool_agent(llm, tools, system_prompt=SYSTEM_PROMPT)

@@ -1,3 +1,4 @@
+from paths import get_workspace
 from orion_agent.lesson import print_messages, run
 from orion_agent.llm import FAST, get_llm, structured
 from orion_agent.mcp import PARALLEL_SEARCH_URL, aget_mcp_tools
@@ -5,7 +6,7 @@ from orion_agent.sandbox import LocalSandbox
 from orion_agent.tools import make_tools
 from orion_agent.workspace import Workspace
 
-ws = Workspace(r"C:\Old Dell Laptop Backup\Artificial Intelligence\Training Material\Outskill\AI Engineering Accelerator Program\Day 13\CodeGyaan")
+ws = get_workspace()
 sandbox = LocalSandbox()
 local = make_tools(ws, sandbox)
 web = run(aget_mcp_tools())  # Parallel Search MCP: web_search, web_fetch

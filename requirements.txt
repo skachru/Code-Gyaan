@@ -1,0 +1,13 @@
+# Orion agent and lesson scripts
+langchain-core
+langchain-openai
+langgraph
+langchain-mcp-adapters
+pydantic
+pyyaml
+httpx
+python-dotenv
+
+# Sample chatbot (sample_project/)
+openai
+streamlit
