@@ -31,7 +31,7 @@ from orion_agent.sandbox import LocalSandbox
 from orion_agent.schemas import CodeResult, Plan, ReviewResult
 from orion_agent.skills import load_skills, make_read_skill_tool, skills_catalog
 from orion_agent.tools import make_tools
-from orion_agent.workspace import Workspace
+from orion_agent.workspace import Workspace, find_repo_root
 
 __all__ = [
     "Workspace",
@@ -50,12 +50,8 @@ __all__ = [
 
 
 def repo_root(start: Path | None = None) -> Path:
-    """Walk up from `start` (default: cwd) to the folder that holds pyproject.toml and src/orion_agent."""
-    here = (start or Path.cwd()).resolve()
-    for candidate in (here, *here.parents):
-        if (candidate / "pyproject.toml").exists() and (candidate / "src" / "orion_agent").exists():
-            return candidate
-    raise RuntimeError("Run this from inside the orion-tutorial repository (open the repo folder in Cursor).")
+    """Walk up from `start` (default: cwd) to the project folder, the one that holds sample_project/."""
+    return find_repo_root(start or Path.cwd())
 
 
 def setup() -> tuple[Path, Workspace]:

@@ -1,12 +1,12 @@
 """The `orion` command: setup chores for learners.
 
-    uv run orion doctor         check the key, the models, and the workspace
-    uv run orion reset          restore workspace/ from sample_project/
-    uv run orion check-models   verify the two model ids exist on OpenRouter
-    uv run orion ide            serve the Orion IDE backend (and the built frontend)
-    uv run orion sync-web       copy web-tagged lesson cells into the site
+    python -m orion_agent doctor         check the key, the models, and the workspace
+    python -m orion_agent reset          restore workspace/ from sample_project/
+    python -m orion_agent check-models   verify the two model ids exist on OpenRouter
+    python -m orion_agent ide            serve the Orion IDE backend (needs orion-ide/, not in this repo)
+    python -m orion_agent sync-web       copy web-tagged lesson cells into the site (needs scripts/, not in this repo)
 
-Run `uv run orion doctor` first. It says exactly what is missing and how to fix it.
+Run `python -m orion_agent doctor` first. It says exactly what is missing and how to fix it.
 """
 
 from __future__ import annotations
@@ -22,9 +22,9 @@ import httpx
 from dotenv import dotenv_values
 
 from orion_agent.llm import FAST, STRONG, check_key, check_models
-from orion_agent.workspace import Workspace
+from orion_agent.workspace import Workspace, find_repo_root
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
+REPO_ROOT = find_repo_root(Path(__file__).parent)
 
 
 def _http_client() -> httpx.Client:
@@ -84,15 +84,15 @@ def doctor(root: Path, client: httpx.Client | None = None) -> int:
     ws = root / "workspace"
     expected = sorted(p.name for p in (root / "sample_project").iterdir()) if (root / "sample_project").exists() else []
     if not ws.exists() or not any(ws.iterdir()):
-        report(False, "workspace", "empty. Run `uv run orion reset`")
+        report(False, "workspace", "empty. Run `python -m orion_agent reset`")
     else:
         present = sorted(p.name for p in ws.iterdir() if p.name not in ("__pycache__", ".pytest_cache"))
-        report(True, "workspace", f"{len(present)} entries: {', '.join(present)}" + ("" if present == expected else " (run `uv run orion reset` for a clean copy)"))
+        report(True, "workspace", f"{len(present)} entries: {', '.join(present)}" + ("" if present == expected else " (run `python -m orion_agent reset` for a clean copy)"))
 
     node = shutil.which("node")
     report(True, "node", f"found at {node} (only needed for the IDE frontend)" if node else "not found; only needed for the IDE frontend")
 
-    print("All good. Open lessons/README.md or run `uv run orion ide`." if failures == 0 else f"{failures} check(s) failed. Fix them in the order shown.")
+    print("All good. Run any lesson script, for example `python setting_up_llm.py`." if failures == 0 else f"{failures} check(s) failed. Fix them in the order shown.")
     return 0 if failures == 0 else 1
 
 
@@ -154,7 +154,11 @@ def main(argv: list[str] | None = None, root: Path = REPO_ROOT) -> int:
     if args.command == "sync-web":
         import importlib.util
 
-        spec = importlib.util.spec_from_file_location("sync_web_chapters", root / "scripts" / "sync_web_chapters.py")
+        script = root / "scripts" / "sync_web_chapters.py"
+        if not script.exists():
+            print(f"sync-web needs {script}, which is not in this repository.")
+            return 1
+        spec = importlib.util.spec_from_file_location("sync_web_chapters", script)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         for name in module.sync(root):

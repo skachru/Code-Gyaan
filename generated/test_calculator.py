@@ -2,7 +2,7 @@ import pytest
 from generated.calculator import Calculator
 
 @pytest.fixture
-sdef calculator():
+def calculator():
     return Calculator()
 
 def test_add(calculator):
