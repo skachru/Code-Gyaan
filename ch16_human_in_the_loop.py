@@ -76,4 +76,4 @@ paused_again = run(scratch_agent.ainvoke(
 state_b = run(scratch_agent.aget_state(config_b))
 print("attempt counters after the reject:", state_b.values["review_attempts"], state_b.values["test_attempts"])
 for change in paused_again["__interrupt__"][0].value["changes"]:
-    print(f"--- {change['filepath']} ---\n{change['preview']}\n")
+    print(f"--- {change['filepath']} ---\n{change['preview']}\n")

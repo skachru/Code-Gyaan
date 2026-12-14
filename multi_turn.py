@@ -40,4 +40,4 @@ result = agent.invoke({"messages": [
 #    SystemMessage(content=SYSTEM_PROMPT),
     HumanMessage(content="Read generated/calculator.py, then create generated/test_calculator.py with pytest tests for all methods."),
 ]})
-print_messages(result["messages"], width=100)
+print_messages(result["messages"], width=100)

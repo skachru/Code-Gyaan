@@ -52,4 +52,4 @@ for ft in plan.file_tasks:
 from orion_agent.graphs.orchestrator import OrchestratorState
 
 for name, kind in OrchestratorState.__annotations__.items():
-    print(f"  {name}: {kind}")
+    print(f"  {name}: {kind}")

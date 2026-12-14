@@ -51,4 +51,4 @@ for item in result["generated_code"]:
     print(f"  Applied: {item['filepath']}")
 output, ok = run_tests(snapshot, LocalSandbox(), [i["filepath"] for i in result["generated_code"]])
 print("\nTests:", "PASS" if ok else "FAIL")
-print(output)
+print(output)

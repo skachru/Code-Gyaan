@@ -49,4 +49,4 @@ async def stream_second_feature() -> None:
             print(f"[REVIEW] {output.get('status')}: {output.get('review_result', '')[:100]}")
 
 
-run(stream_second_feature())
+run(stream_second_feature())

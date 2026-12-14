@@ -32,4 +32,4 @@ searcher = build_tool_agent(llm, [tools["grep_files"], tools["glob_files"], tool
 result = searcher.invoke({"messages": [HumanMessage(content=(
     "How does the streaming response work in this project? Name the file and the function, in brief."
 ))]})
-print_messages(result["messages"], width=160)
+print_messages(result["messages"], width=160)

@@ -32,4 +32,4 @@ Create a file 'generated/data_processor.py' with a DataProcessor class that:
 """)]})
 for msg in result["messages"]:
     if msg.type == "ai" and not msg.tool_calls:
-        print(msg.content)
+        print(msg.content)
