@@ -1,4 +1,4 @@
-# CodeGyaan coding agent
+# Code Gyaan
 
 A teaching build of an AI coding agent (in the style of Cursor or Claude Code), made with
 LangChain and LangGraph. It plans a change, writes the code, tests it, has an AI reviewer

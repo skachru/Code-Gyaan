@@ -1,4 +1,4 @@
-"""CodeGyaan Agent UI: one Streamlit screen for the plan -> code -> test -> review -> approve workflow.
+"""Code Gyaan UI: one Streamlit screen for the plan -> code -> test -> review -> approve workflow.
 
 Run it from the project folder:
 
@@ -69,7 +69,7 @@ def password_gate() -> None:
     """In deployed mode, show only a password form until the visitor enters the right password."""
     if not DEPLOYED or st.session_state.get("authenticated"):
         return
-    st.title("🛰️ CodeGyaan Coding Agent")
+    st.title("🛰️ Code Gyaan")
     with st.form("login"):
         entered = st.text_input("Password", type="password")
         submitted = st.form_submit_button("Enter", type="primary")
@@ -299,11 +299,11 @@ def result_panel() -> None:
 
 def main() -> None:
     """Lay out the page and route to the panel for the current phase."""
-    st.set_page_config(page_title="CodeGyaan Coding Agent", page_icon="🛰️", layout="wide")
+    st.set_page_config(page_title="Code Gyaan", page_icon="🛰️", layout="wide")
     password_gate()
     for key, default in {"phase": "idle", "thread_id": "", "error": "", "final": None}.items():
         st.session_state.setdefault(key, default)
-    st.title("🛰️ CodeGyaan Coding Agent")
+    st.title("🛰️ Code Gyaan")
     ws = session_workspace()
     model, api_key, research = sidebar(ws)
     if not api_key:
