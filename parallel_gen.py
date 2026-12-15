@@ -1,11 +1,11 @@
 from paths import get_workspace
 import inspect
 
-from orion_agent.graphs import parallel, tool_agent
-from orion_agent.llm import get_llm, FAST, structured
-from orion_agent.schemas import CodeOutput, Plan
-from orion_agent.tools import basic_tools
-from orion_agent.workspace import Workspace
+from codegyaan_agent.graphs import parallel, tool_agent
+from codegyaan_agent.llm import get_llm, FAST, structured
+from codegyaan_agent.schemas import CodeOutput, Plan
+from codegyaan_agent.tools import basic_tools
+from codegyaan_agent.workspace import Workspace
 import os
 from dotenv import load_dotenv
 
@@ -18,13 +18,13 @@ print(inspect.getsource(parallel.add_to_list))
 print(inspect.getsource(parallel.build_parallel_agent))
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
 tools = basic_tools(ws)
 #parallel_agent = tool_agent.build_tool_agent(llm, tools)
 planner = structured(llm, Plan)
-coder = llm.with_structured_output (CodeOutput)
+coder = structured(llm, CodeOutput)
 parallel_agent = parallel.build_parallel_agent(planner,coder, ws)
 result = parallel_agent.invoke({"feature_request": (
     "Add two features to the chatbot: "
@@ -43,8 +43,8 @@ for item in result["generated_code"]:
     if len(item["code"]) > 300:
         print("  ...")
 
-from orion_agent.graphs.orchestrator import run_tests
-from orion_agent.sandbox import LocalSandbox
+from codegyaan_agent.graphs.orchestrator import run_tests
+from codegyaan_agent.sandbox import LocalSandbox
 
 for item in result["generated_code"]:
     snapshot.write(item["filepath"], item["code"])

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from langchain_core.tools import BaseTool, tool
 
-from orion_agent.rules import glob_matches, parse_frontmatter
+from codegyaan_agent.rules import glob_matches, parse_frontmatter
 
 SKILL_ROOTS = (".cursor/skills", ".claude/skills")
 

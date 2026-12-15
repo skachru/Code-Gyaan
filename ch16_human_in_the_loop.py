@@ -1,16 +1,16 @@
 from paths import ROOT, get_workspace
 import inspect
-from orion_agent.workspace import Workspace
-from orion_agent.lesson import demo_orchestrator
-from orion_agent.graphs import orchestrator
-from orion_agent.lesson import run
-from orion_agent.llm import FAST, get_llm
+from codegyaan_agent.workspace import Workspace
+from codegyaan_agent.lesson import demo_orchestrator
+from codegyaan_agent.graphs import orchestrator
+from codegyaan_agent.lesson import run
+from codegyaan_agent.llm import FAST, get_llm
 
 import os
 from dotenv import load_dotenv
 load_dotenv()
 
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 llm = get_llm(FAST)
 
 
@@ -63,7 +63,7 @@ print(f"\nTest output:\n{result['test_output']}")
 
 config_b = {"configurable": {"thread_id": "demo-1b"}}
 snapshot = ws.snapshot()  # keep the approved files; this thread works on a copy
-from orion_agent.workspace import Workspace
+from codegyaan_agent.workspace import Workspace
 
 scratch_agent = demo_orchestrator(ROOT, Workspace(snapshot))
 paused = run(scratch_agent.ainvoke({"feature_request": "Add a PAGE_SUBTITLE constant to config.py and show it under the title in app.py."}, config_b))

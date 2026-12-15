@@ -1,6 +1,6 @@
 """Lesson 3: plan, code, test, AI review, human review, apply, verify.
 
-This is the finished Orion agent. Read it top to bottom once, then keep the
+This is the finished CodeGyaan agent. Read it top to bottom once, then keep the
 drawing in docs/ARCHITECTURE.md next to you:
 
     START -> plan -> code -> test -> ai_review -> human_review -> apply -> verify -> END
@@ -40,11 +40,11 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import interrupt
 
-from orion_agent.rules import load_rules
-from orion_agent.sandbox import Sandbox
-from orion_agent.schemas import CodeResult, Plan, ReviewResult
-from orion_agent.search import repo_map
-from orion_agent.workspace import Workspace, WorkspaceError
+from codegyaan_agent.rules import load_rules
+from codegyaan_agent.sandbox import Sandbox
+from codegyaan_agent.schemas import CodeResult, Plan, ReviewResult
+from codegyaan_agent.search import repo_map
+from codegyaan_agent.workspace import Workspace, WorkspaceError
 
 
 class OrchestratorState(TypedDict, total=False):
@@ -242,7 +242,7 @@ def build_orchestrator(
         if planner_agent is not None:
             research = await planner_agent.ainvoke({"messages": [HumanMessage(content=RESEARCH_PROMPT.format(request=request))]})
             notes = [str(m.content) for m in research["messages"] if isinstance(m, ToolMessage)]
-            summary = str(research["messages"][-1].content)
+            summary = research["messages"][-1].text
             context = "\n\n".join([context, *notes, f"Research summary:\n{summary}"])
         plan: Plan = planner.invoke(PLAN_PROMPT.format(request=request, context=context))
         file_tasks = [t.model_dump() for t in plan.file_tasks]

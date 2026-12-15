@@ -1,41 +1,41 @@
-from orion_agent.sandbox import LocalSandbox
-from orion_agent.graphs import tool_agent
-from orion_agent.llm import FAST, get_llm
-from orion_agent.schemas import CodeOutput
-from orion_agent.tools import basic_tools
-from orion_agent.workspace import Workspace
+from codegyaan_agent.sandbox import LocalSandbox
+from codegyaan_agent.graphs import tool_agent
+from codegyaan_agent.llm import FAST, get_llm, structured
+from codegyaan_agent.schemas import CodeOutput
+from codegyaan_agent.tools import basic_tools
+from codegyaan_agent.workspace import Workspace
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 
 sandbox = LocalSandbox()
-# Open src/orion_agent/sandbox.py: isolated interpreter, scrubbed environment, temp cwd,
+# Open codegyaan_agent/sandbox.py: isolated interpreter, scrubbed environment, temp cwd,
 # and a timeout that returns a result instead of raising.
 
 out = sandbox.run_python("import time; time.sleep(20)", timeout=3)
 print(out)
 print("ok:", out.ok, "timed_out:", out.timed_out)
 
-from orion_agent.graphs.self_correcting import AgentState
+from codegyaan_agent.graphs.self_correcting import AgentState
 
 for name, kind in AgentState.__annotations__.items():
     print(f"  {name}: {kind}")
 
 import inspect
 
-from orion_agent.graphs import self_correcting
+from codegyaan_agent.graphs import self_correcting
 
 print(inspect.getsource(self_correcting._generate_prompt))
 print(inspect.getsource(self_correcting._make_nodes))
 
-from orion_agent.graphs.self_correcting import build_bugbot
+from codegyaan_agent.graphs.self_correcting import build_bugbot
 
 llm = get_llm(FAST)
 
-coder = llm.with_structured_output (CodeOutput)
+coder = structured(llm, CodeOutput)
 bugbot = build_bugbot(coder, sandbox)
 print("Self-correcting graph compiled")
 

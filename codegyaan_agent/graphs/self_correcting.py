@@ -21,8 +21,8 @@ from typing import Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
-from orion_agent.sandbox import Sandbox
-from orion_agent.schemas import CodeOutput, ReviewResult
+from codegyaan_agent.sandbox import Sandbox
+from codegyaan_agent.schemas import CodeOutput, ReviewResult
 
 
 class AgentState(TypedDict, total=False):

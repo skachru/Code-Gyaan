@@ -1,13 +1,13 @@
-from orion_agent.sandbox import LocalSandbox
-from orion_agent.llm import FAST, get_llm, structured
+from codegyaan_agent.sandbox import LocalSandbox
+from codegyaan_agent.llm import FAST, get_llm, structured
 import os
 from dotenv import load_dotenv
-from orion_agent.schemas import CodeOutput, ReviewResult
-from orion_agent.graphs import self_correcting
-from orion_agent.graphs.self_correcting import build_full_agent
+from codegyaan_agent.schemas import CodeOutput, ReviewResult
+from codegyaan_agent.graphs import self_correcting
+from codegyaan_agent.graphs.self_correcting import build_full_agent
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
 
@@ -19,14 +19,14 @@ print(f"Feedback: {review.feedback}")
 
 import inspect
 
-from orion_agent.graphs import self_correcting
+from codegyaan_agent.graphs import self_correcting
 
 for name, kind in self_correcting.FullAgentState.__annotations__.items():
     print(f"  {name}: {kind}")
 print(inspect.getsource(self_correcting.build_full_agent))
 
 sandbox = LocalSandbox()
-coder = llm.with_structured_output (CodeOutput)
+coder = structured(llm, CodeOutput)
 full_agent = build_full_agent(coder, reviewer, sandbox)
 result = full_agent.invoke({
     "task": "Write a function to find all prime numbers up to n using the Sieve of Eratosthenes. Test it by printing primes up to 50.",

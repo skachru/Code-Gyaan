@@ -1,4 +1,4 @@
-# CodeGyaan: Orion coding agent
+# CodeGyaan coding agent
 
 A teaching build of an AI coding agent (in the style of Cursor or Claude Code), made with
 LangChain and LangGraph. It plans a change, writes the code, tests it, has an AI reviewer
@@ -7,8 +7,9 @@ check it, and waits for your approval before writing anything.
 ## Setup
 
 1. Install Python 3.13 and the libraries: `pip install -r requirements.txt`
-2. Copy `.env.example` to `.env` and add your OpenRouter API key.
-3. Check everything: `python -m orion_agent doctor`
+2. Copy `.env.example` to `.env` and add an API key: Anthropic (`ANTHROPIC_API_KEY`, from
+   console.anthropic.com) or OpenRouter (`OPENROUTER_API_KEY`). Anthropic is used if both are set.
+3. Check everything: `python -m codegyaan_agent doctor`
 
 ## Use the agent
 
@@ -29,8 +30,9 @@ Vercel cannot host this app: Streamlit needs an always-on server. Streamlit Comm
    settings, choose Python 3.13.
 3. In **Secrets**, paste the contents of `.streamlit/secrets.toml.example` with real values.
    `APP_PASSWORD` is required: it turns on the password screen and gives every visitor a
-   private, temporary workspace. `OPENROUTER_API_KEY` is optional; leave it out and each
-   visitor uses their own key. If you add it, use a separate key with a credit limit.
+   private, temporary workspace. `ANTHROPIC_API_KEY` (or `OPENROUTER_API_KEY`) is optional;
+   leave it out and each visitor uses their own key. If you add it, use a separate key with a
+   spend limit.
 4. Deploy, then share the URL and the password only with people you trust.
 
 Visitor workspaces are temporary: they disappear when the app restarts or after a day.
@@ -40,7 +42,7 @@ Visitor workspaces are temporary: they disappear when the app restarts or after 
 | Path | What it is |
 |---|---|
 | `agent_ui.py` | The Streamlit screen for the agent |
-| `orion_agent/` | The agent: tools, sandbox, rules, skills and the LangGraph workflows |
+| `codegyaan_agent/` | The agent: tools, sandbox, rules, skills and the LangGraph workflows |
 | `*.py` in the root | Lesson scripts, one capability each (run any with `python <file>`) |
 | `sample_project/` | The chatbot the agent practises on |
 | `.cursor/` | Coding rules and skills the agent follows |

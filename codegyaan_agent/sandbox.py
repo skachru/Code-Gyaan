@@ -71,7 +71,7 @@ class LocalSandbox:
         """Run an argv list with no shell and return the result instead of raising."""
         auto_dir = None
         if cwd is None:
-            auto_dir = Path(tempfile.mkdtemp(prefix="orion-sbx-"))
+            auto_dir = Path(tempfile.mkdtemp(prefix="codegyaan-sbx-"))
         workdir = Path(cwd) if cwd is not None else auto_dir
         try:
             proc = subprocess.run(
@@ -99,7 +99,7 @@ class LocalSandbox:
         # The snippet lives in its own file so a first-line `from __future__ import ...` still
         # compiles. Isolated mode drops the working directory from sys.path, so put it back.
         workdir = Path(cwd).resolve()
-        script_dir = Path(tempfile.mkdtemp(prefix="orion-snip-"))
+        script_dir = Path(tempfile.mkdtemp(prefix="codegyaan-snip-"))
         script = script_dir / "snippet.py"
         script.write_text(code)
         bootstrap = (

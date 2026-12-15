@@ -1,6 +1,7 @@
-# Orion agent and lesson scripts
+# CodeGyaan agent and lesson scripts
 langchain-core
 langchain-openai
+langchain-anthropic
 langgraph
 langchain-mcp-adapters
 pydantic

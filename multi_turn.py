@@ -1,17 +1,17 @@
 from paths import get_workspace
 from langchain_core.messages import HumanMessage
 from langchain_core.messages import SystemMessage
-from orion_agent.graphs import tool_agent
-from orion_agent.lesson import print_file, print_messages
-from orion_agent.llm import FAST, get_llm
-from orion_agent.workspace import Workspace
-from orion_agent.tools import basic_tools
+from codegyaan_agent.graphs import tool_agent
+from codegyaan_agent.lesson import print_file, print_messages
+from codegyaan_agent.llm import FAST, get_llm
+from codegyaan_agent.workspace import Workspace
+from codegyaan_agent.tools import basic_tools
 
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 messages = [
 #    SystemMessage(content=SYSTEM_PROMPT),

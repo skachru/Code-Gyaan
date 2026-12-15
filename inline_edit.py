@@ -1,19 +1,19 @@
 
-from orion_agent import llm
-from orion_agent.graphs.self_correcting import build_full_agent
-from orion_agent.sandbox import LocalSandbox
-from orion_agent.schemas import CodeOutput, ReviewResult
-from orion_agent.llm import FAST, get_llm, structured
+from codegyaan_agent import llm
+from codegyaan_agent.graphs.self_correcting import build_full_agent
+from codegyaan_agent.sandbox import LocalSandbox
+from codegyaan_agent.schemas import CodeOutput, ReviewResult
+from codegyaan_agent.llm import FAST, get_llm, structured
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
 
 sandbox = LocalSandbox()
-coder = llm.with_structured_output (CodeOutput)
+coder = structured(llm, CodeOutput)
 reviewer = structured(llm, ReviewResult)
 full_agent = build_full_agent(coder, reviewer, sandbox)
 

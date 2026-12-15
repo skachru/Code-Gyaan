@@ -1,15 +1,15 @@
 from paths import get_workspace
 import inspect
-from orion_agent.graphs import tool_agent
-from orion_agent.llm import FAST, get_llm
-from orion_agent.tools import basic_tools
+from codegyaan_agent.graphs import tool_agent
+from codegyaan_agent.llm import FAST, get_llm
+from codegyaan_agent.tools import basic_tools
 from langchain_core.messages import HumanMessage
 import os
 from dotenv import load_dotenv
-from orion_agent.workspace import Workspace
+from codegyaan_agent.workspace import Workspace
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
 ws = get_workspace()
@@ -17,7 +17,7 @@ tools = basic_tools(ws)
 
 llm_with_tools = llm.bind_tools(tools)
 response = llm_with_tools.invoke("What files are in the current directory?")
-print("Content:", response.content)
+print("Content:", response.text)
 print("Tool calls:", response.tool_calls)
 
 # Two nodes: agent and tools. One conditional edge: tool_calls or done.
@@ -35,7 +35,7 @@ Create a Python file called 'generated/calculator.py' with a Calculator class th
 Write the file using the write_file tool.
 """)]})
 #print_messages(result["messages"])
-print(result["messages"][-1].content)
+print(result["messages"][-1].text)
 
 
 

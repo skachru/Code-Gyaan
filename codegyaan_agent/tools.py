@@ -17,8 +17,8 @@ import sys
 
 from langchain_core.tools import BaseTool, tool
 
-from orion_agent.sandbox import Sandbox
-from orion_agent.workspace import Workspace, WorkspaceError
+from codegyaan_agent.sandbox import Sandbox
+from codegyaan_agent.workspace import Workspace, WorkspaceError
 
 
 def make_tools(ws: Workspace, sandbox: Sandbox) -> dict[str, BaseTool]:
@@ -101,7 +101,7 @@ def make_tools(ws: Workspace, sandbox: Sandbox) -> dict[str, BaseTool]:
 
 def basic_tools(ws: Workspace) -> list[BaseTool]:
     """The three tools from Lesson 1: read, write, list."""
-    from orion_agent.sandbox import LocalSandbox
+    from codegyaan_agent.sandbox import LocalSandbox
 
     t = make_tools(ws, LocalSandbox())
     return [t["read_file"], t["write_file"], t["list_directory"]]

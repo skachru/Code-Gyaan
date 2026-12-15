@@ -1,8 +1,8 @@
 from paths import get_workspace
-from orion_agent.lesson import print_messages
-from orion_agent.search import repo_map, search_codebase
-from orion_agent.llm import FAST, get_llm
-from orion_agent.workspace import Workspace
+from codegyaan_agent.lesson import print_messages
+from codegyaan_agent.search import repo_map, search_codebase
+from codegyaan_agent.llm import FAST, get_llm
+from codegyaan_agent.workspace import Workspace
 
 ws = get_workspace()
 
@@ -15,15 +15,15 @@ print(search_codebase(ws, "streaming chat response"))
 
 from langchain_core.messages import HumanMessage
 
-from orion_agent.graphs.tool_agent import build_tool_agent
-from orion_agent.sandbox import LocalSandbox
-from orion_agent.tools import make_tools
+from codegyaan_agent.graphs.tool_agent import build_tool_agent
+from codegyaan_agent.sandbox import LocalSandbox
+from codegyaan_agent.tools import make_tools
 
 import os
 from dotenv import load_dotenv
 load_dotenv()
 
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 llm = get_llm(FAST)
 
 

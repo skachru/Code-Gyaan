@@ -4,7 +4,7 @@ For learners: this is the first safety rule of a coding agent. Every path a
 tool receives goes through `Workspace.resolve`, which turns it into an absolute
 path and raises `WorkspaceError` if the result would land outside the root.
 `../secrets.txt` and `/etc/passwd` never reach the filesystem. The lessons use
-`workspace/`, a copy of `sample_project/` that `python -m orion_agent reset` remakes.
+`workspace/`, a copy of `sample_project/` that `python -m codegyaan_agent reset` remakes.
 """
 
 from __future__ import annotations
@@ -106,7 +106,7 @@ class Workspace:
 
     def snapshot(self) -> Path:
         """Copy the workspace into a fresh temporary directory and return it."""
-        target = Path(tempfile.mkdtemp(prefix="orion-ws-"))
+        target = Path(tempfile.mkdtemp(prefix="codegyaan-ws-"))
         shutil.copytree(self.root, target, dirs_exist_ok=True, ignore=shutil.ignore_patterns(*_SKIP_DIRS))
         return target
 

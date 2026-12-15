@@ -24,14 +24,14 @@ from langchain_core.messages import BaseMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
-from orion_agent.graphs.orchestrator import build_orchestrator
-from orion_agent.graphs.tool_agent import build_tool_agent
-from orion_agent.llm import STRONG, get_llm, structured
-from orion_agent.sandbox import LocalSandbox
-from orion_agent.schemas import CodeResult, Plan, ReviewResult
-from orion_agent.skills import load_skills, make_read_skill_tool, skills_catalog
-from orion_agent.tools import make_tools
-from orion_agent.workspace import Workspace, find_repo_root
+from codegyaan_agent.graphs.orchestrator import build_orchestrator
+from codegyaan_agent.graphs.tool_agent import build_tool_agent
+from codegyaan_agent.llm import STRONG, get_llm, structured
+from codegyaan_agent.sandbox import LocalSandbox
+from codegyaan_agent.schemas import CodeResult, Plan, ReviewResult
+from codegyaan_agent.skills import load_skills, make_read_skill_tool, skills_catalog
+from codegyaan_agent.tools import make_tools
+from codegyaan_agent.workspace import Workspace, find_repo_root
 
 __all__ = [
     "Workspace",
@@ -70,20 +70,20 @@ def setup() -> tuple[Path, Workspace]:
 
 
 def _reload_llm() -> None:
-    from orion_agent import llm as llm_mod
+    from codegyaan_agent import llm as llm_mod
 
     importlib.reload(llm_mod)
 
 
 def fresh_llm(model: str | None = None, temperature: float = 0.0):
-    """Reload orion_agent.llm and return a new OpenRouter client.
+    """Reload codegyaan_agent.llm and return a new OpenRouter client.
 
-    Cursor's interactive window keeps `from orion_agent.llm import get_llm`
+    Cursor's interactive window keeps `from codegyaan_agent.llm import get_llm`
     bound to the function object from the first run. Without a reload, a
     later edit to FAST never reaches an already-open kernel.
     """
     _reload_llm()
-    from orion_agent import llm as llm_mod
+    from codegyaan_agent import llm as llm_mod
 
     return llm_mod.get_llm(model or llm_mod.FAST, temperature=temperature)
 
@@ -129,7 +129,7 @@ def print_messages(messages: list[BaseMessage], width: int = 200) -> None:
                     args = {k: str(v)[:60] for k, v in call["args"].items()}
                     print(f"Step {i}: [agent] calls {call['name']}({args})")
             else:
-                print(f"Step {i}: [agent] {str(msg.content)[:width]}")
+                print(f"Step {i}: [agent] {msg.text[:width]}")
         elif kind == "tool":
             print(f"Step {i}: [tool:{msg.name}] {str(msg.content)[:width]}")
         print()
@@ -155,7 +155,7 @@ def demo_orchestrator(root: Path, ws: Workspace, *, with_web: bool = False):
     skills = load_skills(root)
     research_tools = [tools["grep_files"], tools["glob_files"], tools["read_file"], make_read_skill_tool(skills)]
     if with_web:
-        from orion_agent.mcp import aget_mcp_tools
+        from codegyaan_agent.mcp import aget_mcp_tools
 
         research_tools += run(aget_mcp_tools())
     research = build_tool_agent(llm, research_tools, system_prompt=skills_catalog(skills) or None)

@@ -11,7 +11,7 @@ from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
 from langchain_core.vectorstores import InMemoryVectorStore
 
-from orion_agent.workspace import Workspace
+from codegyaan_agent.workspace import Workspace
 
 
 def build_index(ws: Workspace, embeddings: Embeddings) -> InMemoryVectorStore:

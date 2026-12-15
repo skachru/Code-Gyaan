@@ -1,10 +1,10 @@
 from paths import get_workspace
-from orion_agent.lesson import print_messages, run
-from orion_agent.llm import FAST, get_llm, structured
-from orion_agent.mcp import PARALLEL_SEARCH_URL, aget_mcp_tools
-from orion_agent.sandbox import LocalSandbox
-from orion_agent.tools import make_tools
-from orion_agent.workspace import Workspace
+from codegyaan_agent.lesson import print_messages, run
+from codegyaan_agent.llm import FAST, get_llm, structured
+from codegyaan_agent.mcp import PARALLEL_SEARCH_URL, aget_mcp_tools
+from codegyaan_agent.sandbox import LocalSandbox
+from codegyaan_agent.tools import make_tools
+from codegyaan_agent.workspace import Workspace
 
 ws = get_workspace()
 sandbox = LocalSandbox()
@@ -19,12 +19,12 @@ print(local["run_command"].invoke({"command": ["python", "-c", "import config; p
 
 from langchain_core.messages import HumanMessage
 
-from orion_agent.graphs.tool_agent import build_tool_agent
+from codegyaan_agent.graphs.tool_agent import build_tool_agent
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
 
@@ -35,7 +35,7 @@ result = run(researcher.ainvoke({"messages": [HumanMessage(content=(
 ))]}))
 print_messages(result["messages"], width=300)
 
-from orion_agent.schemas import Plan
+from codegyaan_agent.schemas import Plan
 
 planner = structured(llm, Plan)
 plan = planner.invoke(
@@ -49,7 +49,7 @@ print(f"Plan: {plan.summary}")
 for ft in plan.file_tasks:
     print(f"  [{ft.action}] {ft.filepath}: {ft.description[:80]}")
 
-from orion_agent.graphs.orchestrator import OrchestratorState
+from codegyaan_agent.graphs.orchestrator import OrchestratorState
 
 for name, kind in OrchestratorState.__annotations__.items():
     print(f"  {name}: {kind}")

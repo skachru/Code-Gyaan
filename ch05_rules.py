@@ -1,16 +1,16 @@
 from paths import ROOT, get_workspace
-from orion_agent.rules import list_rules
-from orion_agent.rules import load_rules
-from orion_agent.graphs import tool_agent
-from orion_agent.llm import FAST, get_llm
-from orion_agent.tools import basic_tools
-from orion_agent.workspace import Workspace
+from codegyaan_agent.rules import list_rules
+from codegyaan_agent.rules import load_rules
+from codegyaan_agent.graphs import tool_agent
+from codegyaan_agent.llm import FAST, get_llm
+from codegyaan_agent.tools import basic_tools
+from codegyaan_agent.workspace import Workspace
 from langchain_core.messages import HumanMessage
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
 ws = get_workspace()
@@ -32,4 +32,4 @@ Create a file 'generated/data_processor.py' with a DataProcessor class that:
 """)]})
 for msg in result["messages"]:
     if msg.type == "ai" and not msg.tool_calls:
-        print(msg.content)
+        print(msg.text)

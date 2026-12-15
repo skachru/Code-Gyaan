@@ -18,10 +18,10 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Send
 
-from orion_agent.graphs.orchestrator import PLAN_PROMPT, build_code_prompt
-from orion_agent.schemas import CodeResult, Plan
-from orion_agent.search import repo_map
-from orion_agent.workspace import Workspace
+from codegyaan_agent.graphs.orchestrator import PLAN_PROMPT, build_code_prompt
+from codegyaan_agent.schemas import CodeResult, Plan
+from codegyaan_agent.search import repo_map
+from codegyaan_agent.workspace import Workspace
 
 
 def add_to_list(existing: list, new: list) -> list:

@@ -13,7 +13,7 @@ from __future__ import annotations
 import ast
 import re
 
-from orion_agent.workspace import Match, Workspace
+from codegyaan_agent.workspace import Match, Workspace
 
 
 def search_codebase(ws: Workspace, query: str, max_files: int = 5, max_lines: int = 12) -> str:

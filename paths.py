@@ -14,7 +14,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from orion_agent.workspace import Workspace
+from codegyaan_agent.workspace import Workspace
 
 ROOT = Path(__file__).resolve().parent
 SAMPLE_PROJECT = ROOT / "sample_project"

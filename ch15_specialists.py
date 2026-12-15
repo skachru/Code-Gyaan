@@ -1,7 +1,7 @@
 from paths import ROOT
 import inspect
 
-from orion_agent.graphs import orchestrator
+from codegyaan_agent.graphs import orchestrator
 
 print("orchestrator.RESEARCH_PROMPT=========")
 print(orchestrator.RESEARCH_PROMPT)

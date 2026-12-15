@@ -1,4 +1,4 @@
-"""Orion Agent UI: one Streamlit screen for the plan -> code -> test -> review -> approve workflow.
+"""CodeGyaan Agent UI: one Streamlit screen for the plan -> code -> test -> review -> approve workflow.
 
 Run it from the project folder:
 
@@ -10,8 +10,9 @@ re-runs this whole script on every click and the paused run must survive that.
 
 Deployed mode switches on when APP_PASSWORD is set (in .streamlit/secrets.toml or the hosting
 service's secrets). Then visitors must enter the password, and each visitor gets a private,
-temporary copy of sample_project/ instead of the shared workspace/. An OPENROUTER_API_KEY kept in
-secrets is used only behind the password; without one, each visitor enters their own key.
+temporary copy of sample_project/ instead of the shared workspace/. An ANTHROPIC_API_KEY or
+OPENROUTER_API_KEY kept in secrets is used only behind the password; without one, each visitor
+enters their own key. The key decides the provider: Anthropic keys start with sk-ant-.
 """
 
 from __future__ import annotations
@@ -29,28 +30,26 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 
-from orion_agent import llm as llm_mod
-from orion_agent.graphs.orchestrator import build_orchestrator
-from orion_agent.graphs.tool_agent import build_tool_agent
-from orion_agent.lesson import pending_review, run
-from orion_agent.sandbox import LocalSandbox
-from orion_agent.schemas import CodeResult, Plan, ReviewResult
-from orion_agent.skills import load_skills, make_read_skill_tool, skills_catalog
-from orion_agent.tools import make_tools
-from orion_agent.workspace import Workspace
+from codegyaan_agent import llm as llm_mod
+from codegyaan_agent.graphs.orchestrator import build_orchestrator
+from codegyaan_agent.graphs.tool_agent import build_tool_agent
+from codegyaan_agent.lesson import pending_review, run
+from codegyaan_agent.sandbox import LocalSandbox
+from codegyaan_agent.schemas import CodeResult, Plan, ReviewResult
+from codegyaan_agent.skills import load_skills, make_read_skill_tool, skills_catalog
+from codegyaan_agent.tools import make_tools
+from codegyaan_agent.workspace import Workspace
 from paths import ROOT, SAMPLE_PROJECT, get_workspace
 
-MODELS = {
-    "Claude Sonnet 4.5 (stronger, recommended)": llm_mod.STRONG,
-    "GPT-4.1 Mini (faster, cheaper)": llm_mod.FAST,
-}
+TIER_LABELS = {llm_mod.STRONG: "stronger, recommended", llm_mod.FAST: "faster, cheaper"}
+PROVIDER_NAMES = {llm_mod.ANTHROPIC: "Anthropic", llm_mod.OPENROUTER: "OpenRouter"}
 FINAL_MESSAGES = {
     "done": ("success", "Changes applied to the workspace and verified."),
     "verify_failed": ("warning", "Changes applied, but the final test run failed. See the test output."),
     "apply_failed": ("error", "Could not write the changes to the workspace."),
     "path_rejected": ("error", "The plan tried to write outside the workspace, so the run was stopped."),
 }
-VISITOR_PREFIX = "orion-visitor-"
+VISITOR_PREFIX = "codegyaan-visitor-"
 VISITOR_MAX_AGE_SECONDS = 24 * 60 * 60
 
 
@@ -70,7 +69,7 @@ def password_gate() -> None:
     """In deployed mode, show only a password form until the visitor enters the right password."""
     if not DEPLOYED or st.session_state.get("authenticated"):
         return
-    st.title("🛰️ Orion Coding Agent")
+    st.title("🛰️ CodeGyaan Coding Agent")
     with st.form("login"):
         entered = st.text_input("Password", type="password")
         submitted = st.form_submit_button("Enter", type="primary")
@@ -104,22 +103,41 @@ def session_workspace() -> Workspace:
     return ws
 
 
+def key_names() -> list[str]:
+    """The key settings in order of preference: Anthropic first, unless LLM_PROVIDER=openrouter."""
+    names = list(llm_mod.KEY_ENV.values())
+    preferred = (secret("LLM_PROVIDER") or os.getenv("LLM_PROVIDER", "")).strip().lower()
+    return names[::-1] if preferred == llm_mod.OPENROUTER else names
+
+
 def api_key_input() -> str:
-    """Pick the OpenRouter key: a visitor's own, else the app's (secrets only behind a password, or .env)."""
-    from_secrets = secret("OPENROUTER_API_KEY")
-    from_env = os.getenv("OPENROUTER_API_KEY", "").strip()
-    if from_secrets and not DEPLOYED:
+    """Pick the API key: a visitor's own, else the app's (secrets only behind a password, or .env)."""
+    names = key_names()
+    from_secrets = {name: secret(name) for name in names}
+    from_env = {name: os.getenv(name, "").strip() for name in names}
+    if any(from_secrets.values()) and not DEPLOYED:
         st.error("This app has an API key in its secrets but no APP_PASSWORD, so the key is not used. "
                  "Add APP_PASSWORD to the secrets.")
         # Streamlit also copies secrets into environment variables, so drop that copy too.
-        from_secrets = ""
-        from_env = "" if from_env == secret("OPENROUTER_API_KEY") else from_env
-    app_key = from_secrets or ("" if DEPLOYED else from_env)
+        from_env = {name: "" if value == from_secrets[name] else value for name, value in from_env.items()}
+        from_secrets = dict.fromkeys(names, "")
+    pool = from_secrets if DEPLOYED else from_env
+    app_key = next((pool[name] for name in names if pool[name]), "")
     if app_key:
-        st.success("Using the app's OpenRouter key", icon="🔑")
+        st.success(f"Using the app's {PROVIDER_NAMES[llm_mod.provider_for(app_key)]} key", icon="🔑")
         own = st.text_input("Or use your own key (optional)", type="password")
         return own.strip() or app_key
-    return st.text_input("OpenRouter API key", type="password", help="Get one at openrouter.ai").strip()
+    return st.text_input("API key (Anthropic or OpenRouter)", type="password",
+                         help="Anthropic keys start with sk-ant-. Get one at console.anthropic.com").strip()
+
+
+def model_choices(api_key: str) -> dict[str, str]:
+    """Label each tier with the model it means for this key's provider."""
+    provider = llm_mod.provider_for(api_key) if api_key else llm_mod.ANTHROPIC
+    return {
+        f"{llm_mod.MODEL_NAMES[llm_mod.model_id(tier, provider)]} ({label})": tier
+        for tier, label in TIER_LABELS.items()
+    }
 
 
 @st.cache_resource(show_spinner=False, max_entries=32)
@@ -202,7 +220,8 @@ def sidebar(ws: Workspace) -> tuple[str, str, bool]:
     with st.sidebar:
         st.header("Settings")
         api_key = api_key_input()
-        model = MODELS[st.selectbox("Model", list(MODELS), disabled=locked)]
+        choices = model_choices(api_key)
+        model = choices[st.selectbox("Model", list(choices), disabled=locked)]
         research = st.checkbox("Research the codebase before planning", value=True, disabled=locked)
         if locked:
             st.caption("Settings are locked while a change waits for your review.")
@@ -280,15 +299,15 @@ def result_panel() -> None:
 
 def main() -> None:
     """Lay out the page and route to the panel for the current phase."""
-    st.set_page_config(page_title="Orion Coding Agent", page_icon="🛰️", layout="wide")
+    st.set_page_config(page_title="CodeGyaan Coding Agent", page_icon="🛰️", layout="wide")
     password_gate()
     for key, default in {"phase": "idle", "thread_id": "", "error": "", "final": None}.items():
         st.session_state.setdefault(key, default)
-    st.title("🛰️ Orion Coding Agent")
+    st.title("🛰️ CodeGyaan Coding Agent")
     ws = session_workspace()
     model, api_key, research = sidebar(ws)
     if not api_key:
-        st.warning("Add an OpenRouter API key in the sidebar to start.")
+        st.warning("Add an Anthropic or OpenRouter API key in the sidebar to start.")
         st.stop()
     if st.session_state.error:
         st.error(f"The agent stopped with an error: {st.session_state.error}")

@@ -1,18 +1,18 @@
 from paths import ROOT, get_workspace
 from langchain_core.messages import HumanMessage
 from langchain_core.messages import SystemMessage
-from orion_agent.rules import load_rules
-from orion_agent.graphs import tool_agent
-from orion_agent.llm import FAST, get_llm
-from orion_agent.tools import basic_tools
-from orion_agent.workspace import Workspace
+from codegyaan_agent.rules import load_rules
+from codegyaan_agent.graphs import tool_agent
+from codegyaan_agent.llm import FAST, get_llm
+from codegyaan_agent.tools import basic_tools
+from codegyaan_agent.workspace import Workspace
 import asyncio
 
 import os
 from dotenv import load_dotenv
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 SYSTEM_PROMPT = load_rules(ROOT, "workspace/generated/")
 llm = get_llm(FAST)
 ws = get_workspace()
@@ -24,8 +24,8 @@ async def stream_agent(user_message: str) -> None:
     async for event in agent.astream_events(inputs, version="v2"):
         if event["event"] == "on_chat_model_stream":
             chunk = event["data"]["chunk"]
-            if chunk.content:
-                print(chunk.content, end="", flush=True)
+            if chunk.text:
+                print(chunk.text, end="", flush=True)
         elif event["event"] == "on_tool_start":
             print(f"\n--- calling tool: {event['name']} ---")
         elif event["event"] == "on_tool_end":

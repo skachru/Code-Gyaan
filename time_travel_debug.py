@@ -1,12 +1,12 @@
 from paths import ROOT, get_workspace
-from orion_agent.lesson import demo_orchestrator, run
-from orion_agent.workspace import Workspace
+from codegyaan_agent.lesson import demo_orchestrator, run
+from codegyaan_agent.workspace import Workspace
 
 import os
 from dotenv import load_dotenv
 load_dotenv()
 
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 ws = get_workspace()
 config = {"configurable": {"thread_id": "demo-1"}}

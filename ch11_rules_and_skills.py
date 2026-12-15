@@ -1,20 +1,20 @@
 from paths import ROOT
 # .cursor/rules/python.mdc applies to every .py file. .cursor/rules/tests.mdc applies only to test files.
-from orion_agent.graphs.self_correcting import build_full_agent
-from orion_agent.lesson import print_messages
-from orion_agent.rules import load_rules
+from codegyaan_agent.graphs.self_correcting import build_full_agent
+from codegyaan_agent.lesson import print_messages
+from codegyaan_agent.rules import load_rules
 from langchain_core.messages import HumanMessage
-from orion_agent.graphs.tool_agent import build_tool_agent
-from orion_agent.llm import FAST, get_llm, structured
-from orion_agent.sandbox import LocalSandbox
+from codegyaan_agent.graphs.tool_agent import build_tool_agent
+from codegyaan_agent.llm import FAST, get_llm, structured
+from codegyaan_agent.sandbox import LocalSandbox
 
 import os
 from dotenv import load_dotenv
 
-from orion_agent.schemas import CodeOutput, ReviewResult
+from codegyaan_agent.schemas import CodeOutput, ReviewResult
 
 load_dotenv()
-print("API key loaded" if os.getenv("OPENROUTER_API_KEY") else "API key NOT found: copy .env.example to .env")
+print("API key loaded" if (os.getenv("ANTHROPIC_API_KEY") or os.getenv("OPENROUTER_API_KEY")) else "API key NOT found: copy .env.example to .env")
 
 llm = get_llm(FAST)
 
@@ -28,7 +28,7 @@ print("rules for app.py mention tests.mdc:", "tests.mdc" in app_rules)
 print("rules for tests/test_sort.py mention tests.mdc:", "tests.mdc" in test_rules)
 
 sandbox = LocalSandbox()
-coder = llm.with_structured_output (CodeOutput)
+coder = structured(llm, CodeOutput)
 reviewer = structured(llm, ReviewResult)
 full_agent = build_full_agent(coder, reviewer, sandbox)
 
@@ -41,8 +41,8 @@ result_with_rules = full_agent.invoke({
 print("=== With the test-file rules ===")
 print(result_with_rules["code"])
 
-from orion_agent.schemas import CodeOutput
-from orion_agent.skills import load_skills, make_read_skill_tool, skills_catalog
+from codegyaan_agent.schemas import CodeOutput
+from codegyaan_agent.skills import load_skills, make_read_skill_tool, skills_catalog
 
 skills = load_skills(ROOT)
 print("skills ===== ", skills)
