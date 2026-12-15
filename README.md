@@ -37,6 +37,23 @@ Vercel cannot host this app: Streamlit needs an always-on server. Streamlit Comm
 
 Visitor workspaces are temporary: they disappear when the app restarts or after a day.
 
+### Public demo link (no password)
+
+To share a link openly, for example on LinkedIn, use public mode instead of a password. Put only
+this in the app's **Secrets** (no `APP_PASSWORD`, and no API key):
+
+```
+PUBLIC_MODE = "true"
+```
+
+Every visitor then pastes their own Anthropic or OpenRouter key. It is used only for their browser
+session and never stored. Each visitor gets a private workspace and a few runs (`PUBLIC_MAX_RUNS`,
+default 5), and all visitors together get `PUBLIC_MAX_RUNS_PER_HOUR` (default 30). The app refuses
+to start if any API key is stored on the server, because code the agent runs could read it.
+
+Remaining risk: visitors can still have the AI write and run code on the server. The limits slow
+misuse but do not prevent it, so watch the app's logs and switch back to a password if needed.
+
 ## What is where
 
 | Path | What it is |

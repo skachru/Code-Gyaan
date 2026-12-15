@@ -5,24 +5,34 @@ Run it from the project folder:
     streamlit run agent_ui.py
 
 The agent edits workspace/ only (a copy of sample_project/). Nothing is written there until you
-approve. The agent and its checkpoints are cached with st.cache_resource, because Streamlit
-re-runs this whole script on every click and the paused run must survive that.
+approve. The agent and its checkpoints are kept in st.session_state, because Streamlit re-runs
+this whole script on every click and the paused run must survive that.
 
 Deployed mode switches on when APP_PASSWORD is set (in .streamlit/secrets.toml or the hosting
 service's secrets). Then visitors must enter the password, and each visitor gets a private,
 temporary copy of sample_project/ instead of the shared workspace/. An ANTHROPIC_API_KEY or
 OPENROUTER_API_KEY kept in secrets is used only behind the password; without one, each visitor
 enters their own key. The key decides the provider: Anthropic keys start with sk-ant-.
+
+Public mode (PUBLIC_MODE = "true") is for an open demo link: no password, and every visitor
+brings their own key, used only in their browser session and never stored. The app refuses to
+start if any API key is stored on the server, because code the agent runs could read it. Runs
+are capped per visitor session and per hour across all visitors.
 """
 
 from __future__ import annotations
 
+import ctypes
+import hashlib
 import hmac
 import os
 import shutil
+import sys
 import tempfile
+import threading
 import time
 import uuid
+from collections import deque
 from pathlib import Path
 
 import streamlit as st
@@ -61,13 +71,59 @@ def secret(name: str) -> str:
         return ""
 
 
-APP_PASSWORD = secret("APP_PASSWORD") or os.getenv("APP_PASSWORD", "").strip()
-DEPLOYED = bool(APP_PASSWORD)
+def setting(name: str, default: str = "") -> str:
+    """Return a setting from Streamlit secrets, else the environment, else the default."""
+    return secret(name) or os.getenv(name, "").strip() or default
+
+
+def setting_int(name: str, default: int) -> int:
+    """Return a whole-number setting, falling back to the default if it is missing or invalid."""
+    try:
+        return max(0, int(setting(name, str(default))))
+    except ValueError:
+        return default
+
+
+APP_PASSWORD = setting("APP_PASSWORD")
+PUBLIC_MODE = setting("PUBLIC_MODE").lower() in ("1", "true", "yes", "on")
+DEPLOYED = bool(APP_PASSWORD) or PUBLIC_MODE
+PUBLIC_MAX_RUNS = setting_int("PUBLIC_MAX_RUNS", 5)
+PUBLIC_MAX_RUNS_PER_HOUR = setting_int("PUBLIC_MAX_RUNS_PER_HOUR", 30)
+PUBLIC_MAX_REQUEST_CHARS = 1000
+PUBLIC_MAX_REASON_CHARS = 500
+
+
+def harden_process() -> None:
+    """On Linux, stop other processes of the same user (such as code the agent runs) reading
+    this process's memory, where visitors' API keys live during their session."""
+    if sys.platform.startswith("linux"):
+        try:
+            ctypes.CDLL(None, use_errno=True).prctl(4, 0, 0, 0, 0)  # PR_SET_DUMPABLE = 0
+        except (OSError, AttributeError):
+            pass
+
+
+harden_process()
+
+
+def server_keys() -> list[str]:
+    """Names of API keys stored on the server, in secrets or the environment (including .env)."""
+    return [name for name in llm_mod.KEY_ENV.values() if secret(name) or os.getenv(name, "").strip()]
+
+
+def public_mode_guard() -> None:
+    """In public mode, refuse to run while any API key is stored on the server."""
+    stored = server_keys()
+    if PUBLIC_MODE and stored:
+        st.title("🛰️ Code Gyaan")
+        st.error(f"Public mode is on, but {', '.join(stored)} is stored on the server. Code the agent "
+                 "runs could read it. Remove it from the app's secrets (and .env), then reboot the app.")
+        st.stop()
 
 
 def password_gate() -> None:
-    """In deployed mode, show only a password form until the visitor enters the right password."""
-    if not DEPLOYED or st.session_state.get("authenticated"):
+    """With APP_PASSWORD set, show only a password form until the visitor enters the right password."""
+    if not APP_PASSWORD or st.session_state.get("authenticated"):
         return
     st.title("🛰️ Code Gyaan")
     with st.form("login"):
@@ -112,6 +168,11 @@ def key_names() -> list[str]:
 
 def api_key_input() -> str:
     """Pick the API key: a visitor's own, else the app's (secrets only behind a password, or .env)."""
+    if PUBLIC_MODE:
+        key = st.text_input("Your API key (Anthropic or OpenRouter)", type="password",
+                            help="Anthropic keys start with sk-ant-. Get one at console.anthropic.com")
+        st.caption("Used only for this browser session and never stored. Use a key with a spend limit.")
+        return key.strip()
     names = key_names()
     from_secrets = {name: secret(name) for name in names}
     from_env = {name: os.getenv(name, "").strip() for name in names}
@@ -140,9 +201,8 @@ def model_choices(api_key: str) -> dict[str, str]:
     }
 
 
-@st.cache_resource(show_spinner=False, max_entries=32)
 def build_agent(model: str, api_key: str, research: bool, ws_root: str) -> CompiledStateGraph:
-    """Build the orchestrator once per settings and workspace, with an in-memory checkpointer."""
+    """Build the orchestrator for one set of settings and one workspace, with an in-memory checkpointer."""
     ws = Workspace(ws_root)
     llm = llm_mod.get_llm(model, api_key=api_key)
     sandbox = LocalSandbox()
@@ -162,6 +222,49 @@ def build_agent(model: str, api_key: str, research: bool, ws_root: str) -> Compi
         rules_root=ROOT,
         checkpointer=InMemorySaver(),
     )
+
+
+def session_agent(model: str, api_key: str, research: bool, ws_root: str) -> CompiledStateGraph:
+    """Keep this visitor's agent in their own session, rebuilt only when the settings change.
+
+    Session state, not a shared cache, so one visitor's key never sits in another's reach.
+    """
+    fingerprint = (model, hashlib.sha256(api_key.encode()).hexdigest(), research, ws_root)
+    if st.session_state.get("agent_fingerprint") != fingerprint:
+        st.session_state.agent = build_agent(model, api_key, research, ws_root)
+        st.session_state.agent_fingerprint = fingerprint
+    return st.session_state.agent
+
+
+@st.cache_resource(show_spinner=False)
+def hourly_runs() -> tuple[threading.Lock, deque]:
+    """Start times of recent runs across all visitors, shared by every session of this server."""
+    return threading.Lock(), deque()
+
+
+def runs_left_in_session() -> int:
+    """How many more runs this visitor may start in public mode."""
+    return max(0, PUBLIC_MAX_RUNS - st.session_state.get("runs_used", 0))
+
+
+def claim_run(where) -> bool:
+    """In public mode, count a run against the visitor's and the hourly limit; say so if refused."""
+    if not PUBLIC_MODE:
+        return True
+    if runs_left_in_session() == 0:
+        where.error(f"This demo allows {PUBLIC_MAX_RUNS} runs per visitor. Thanks for trying it! "
+                    "Run your own copy from GitHub for more.")
+        return False
+    lock, starts = hourly_runs()
+    with lock:
+        while starts and starts[0] < time.time() - 3600:
+            starts.popleft()
+        if len(starts) >= PUBLIC_MAX_RUNS_PER_HOUR:
+            where.error("The demo is busy right now. Please try again in a while.")
+            return False
+        starts.append(time.time())
+    st.session_state.runs_used = st.session_state.get("runs_used", 0) + 1
+    return True
 
 
 def describe_step(node: str, out: dict, status) -> None:
@@ -225,6 +328,8 @@ def sidebar(ws: Workspace) -> tuple[str, str, bool]:
         research = st.checkbox("Research the codebase before planning", value=True, disabled=locked)
         if locked:
             st.caption("Settings are locked while a change waits for your review.")
+        if PUBLIC_MODE:
+            st.caption(f"Runs left in this demo session: {runs_left_in_session()} of {PUBLIC_MAX_RUNS}")
         st.divider()
         st.header("Workspace")
         files = ws.glob("**/*")
@@ -245,9 +350,10 @@ def request_form(agent: CompiledStateGraph) -> None:
                "then waits for your approval before writing anything.")
     with st.form("request"):
         request = st.text_area("Feature request", height=120,
+                               max_chars=PUBLIC_MAX_REQUEST_CHARS if PUBLIC_MODE else None,
                                placeholder="Add a 'Clear Chat' button to the sidebar in app.py.")
         submitted = st.form_submit_button("Run agent", type="primary")
-    if submitted and request.strip():
+    if submitted and request.strip() and claim_run(st):
         st.session_state.update(thread_id=str(uuid.uuid4()), error="", final=None)
         run_agent(agent, {"feature_request": request.strip()}, "Researching and planning...")
         st.rerun()
@@ -273,11 +379,12 @@ def review_panel(agent: CompiledStateGraph) -> None:
         run_agent(agent, Command(resume={"decision": "approve", "feedback": ""}), "Applying and verifying...")
         st.rerun()
     with reject_col.form("reject", border=False):
-        reason = st.text_input("Reason for rejecting", placeholder="What should the agent change?")
+        reason = st.text_input("Reason for rejecting", placeholder="What should the agent change?",
+                               max_chars=PUBLIC_MAX_REASON_CHARS if PUBLIC_MODE else None)
         rejected = st.form_submit_button("Reject and revise", use_container_width=True)
     if rejected and not reason.strip():
         reject_col.warning("Give a reason: it is what the agent reads before trying again.")
-    elif rejected:
+    elif rejected and claim_run(reject_col):
         run_agent(agent, Command(resume={"decision": "reject", "feedback": reason.strip()}), "Revising...")
         st.rerun()
 
@@ -300,10 +407,16 @@ def result_panel() -> None:
 def main() -> None:
     """Lay out the page and route to the panel for the current phase."""
     st.set_page_config(page_title="Code Gyaan", page_icon="🛰️", layout="wide")
+    public_mode_guard()
     password_gate()
     for key, default in {"phase": "idle", "thread_id": "", "error": "", "final": None}.items():
         st.session_state.setdefault(key, default)
     st.title("🛰️ Code Gyaan")
+    if PUBLIC_MODE:
+        st.info("**Public demo.** Bring your own Anthropic or OpenRouter API key: it is used only for "
+                "this browser session and never stored, so use one with a low spend limit. "
+                "Code written by the AI runs on this server, so don't paste anything private. "
+                "Your workspace is temporary.")
     ws = session_workspace()
     model, api_key, research = sidebar(ws)
     if not api_key:
@@ -311,7 +424,7 @@ def main() -> None:
         st.stop()
     if st.session_state.error:
         st.error(f"The agent stopped with an error: {st.session_state.error}")
-    agent = build_agent(model, api_key, research, str(ws.root))
+    agent = session_agent(model, api_key, research, str(ws.root))
     if st.session_state.phase == "review":
         review_panel(agent)
     elif st.session_state.phase == "done":
